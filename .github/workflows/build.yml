@@ -1,0 +1,81 @@
+# Builds the distributable packages (engine + builder, no game code) on every push to main.
+# The packages are available as workflow artifacts; release.yml publishes them.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build zip
+      - name: llvm-mingw
+        run: |
+          curl -sL -o lm.tar.xz https://github.com/mstorsjo/llvm-mingw/releases/download/20251104/llvm-mingw-20251104-ucrt-ubuntu-22.04-x86_64.tar.xz
+          tar -xf lm.tar.xz -C $HOME
+      - name: Build package
+        run: LLVM_MINGW=$HOME/llvm-mingw-20251104-ucrt-ubuntu-22.04-x86_64 vnba/tools/package_windows.sh $PWD/dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/DolphinBlue-Recomp-win64.zip
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build libsdl2-dev \
+            libudev-dev libpulse-dev libasound2-dev libgl-dev zlib1g-dev
+      - name: Build package
+        run: vnba/tools/package_linux.sh $PWD/dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/DolphinBlue-Recomp-linux-x64.tar.gz
+
+
+  # SteamOS-like check: an Arch Linux system with no compiler and no development packages.
+  # The engine must start (all libraries found) and build_game.sh must build a module by itself.
+  steamos:
+    needs: linux
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+      - name: Runtime libraries only (what SteamOS ships)
+        run: pacman -Syu --noconfirm --needed libpulse alsa-lib libglvnd systemd-libs zlib zstd libpng xz tar curl
+      - name: Engine libraries resolve
+        run: |
+          tar -xzf DolphinBlue-Recomp-linux-x64.tar.gz
+          cd DolphinBlue-Recomp
+          ! command -v g++ && ! command -v make
+          ldd ./DolphinBlue-Recompiled | tee ldd.txt
+          ! grep -q "not found" ldd.txt
+          (SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 20 ./DolphinBlue-Recompiled 2>&1 || true) | tee run.txt
+          ! grep -q "error while loading shared libraries" run.txt
+      - name: Builder bootstraps its own compiler (Zig) and builds a module
+        run: |
+          vnba/tools/make_test_gen.sh DolphinBlue-Recomp
+          cd DolphinBlue-Recomp
+          VNBA_NO_PAUSE=1 ./build_game.sh --compile-only
+          ls -la libdblue_game.so
+          grep -q vnba_game_init libdblue_game.so
+          ldd libdblue_game.so

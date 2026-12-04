@@ -1,0 +1,38 @@
+build/
+artifact/
+
+# macOS
+.DS_Store
+shell/apple/emulator-ios/OpenMP/OpenMP.xcframework
+
+# Visual Studio
+.vs/
+.vscode/
+out/
+
+# JetBrains IDES
+.idea/
+cmake-build-*/
+
+# Dependencies from .gitmodules
+core/deps/breakpad/
+core/deps/glslang/
+.cache/
+compile_commands.json
+CMakeUserPresets.json
+
+# DOLPHIN BLUE - RECOMP: never commit game-derived files (ROM, BIOS, generated code, snapshots)
+/build*/
+/dist/
+/dblue_game.dll
+/libdblue_game.so
+/roms/
+/data/
+*.state
+dolphin.zip
+awbios.zip
+*.ic1[0-9]
+*.ic2[0-9]
+/vnba/builder/gen/
+/vnba/builder/obj/
+/vnba/builder/tools/
