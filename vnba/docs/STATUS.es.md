@@ -1,6 +1,6 @@
 # Estado — Dolphin Blue Recomp
 
-Última actualización: 2026-12-04
+Última actualización: 2026-12-05
 
 Proyecto creado a partir de [Virtua NBA - Recomp](https://github.com/PocketLucho/Virtua-NBA---Recompilation)
 (su historial de desarrollo está en ese repositorio). Aquí sólo lo propio de Dolphin Blue / Atomiswave.
@@ -35,10 +35,16 @@ Proyecto creado a partir de [Virtua NBA - Recomp](https://github.com/PocketLucho
 - **FPSCR**: el juego usa redondeo al más cercano (RM=0); Virtua NBA usaba RM=1. Los bloques se generan con
   `GAME_FPSCR_DEFAULT`.
 - **Panorámico**: Virtua NBA tenía un 16:9 nativo parcheando la cámara del juego; Dolphin Blue no, así que la
-  opción usa el panorámico genérico de Flycast (experimental) y está desactivada por defecto.
+  opción usa el panorámico genérico de Flycast (experimental) y está desactivada por defecto. Un 16:9 nativo se
+  ha descartado: los personajes, enemigos y marcadores son sprites 2D colocados en coordenadas de pantalla de
+  640 píxeles (sólo el fondo es 3D), y cambiar las constantes de aspecto 4/3 del programa no cambia la imagen.
+- **Portátiles**: la resolución interna tiene las opciones Steam Deck (800 líneas) y Legion Go S (1200 líneas,
+  pantalla 1920x1200). La primera vez que arranca en una pantalla de 1280x800 o 1920x1200 elige la suya y se pone
+  en pantalla completa, creando la ventana ya del tamaño de la pantalla (también sin gestor de ventanas).
+  Comprobado en una pantalla virtual de 1920x1200: imagen 4:3 de 1600x1200 centrada.
+- **Programa nativo**: el segundo mando es el jugador 2.
 
 ## Pendiente
 
-1. Panorámico nativo (buscar los literales de aspecto de la cámara del juego, como en Virtua NBA).
-2. Cobertura: más sesiones con entradas aleatorias para ampliar `dblue_seeds.txt` (fases avanzadas).
-3. Programa nativo (fase 2): segundo jugador.
+1. Probar en una Legion Go S real (el flujo de SteamOS sin compilador se comprueba en la CI con Arch Linux).
+2. Cobertura: más sesiones para ampliar `dblue_seeds.txt` en las fases más avanzadas.

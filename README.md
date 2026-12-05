@@ -54,6 +54,9 @@ Desktop Mode, then add `DolphinBlue.sh` to Steam as a non-Steam game. See `READM
   pages Game, Video, Audio, Cheats and System, keyboard and gamepad navigation, Spanish and English. Flycast's
   full settings stay reachable from System > Advanced settings (button mapping, online play).
 * FXAA antialiasing (DirectX 11 / OpenGL) on top of supersampling (internal resolution).
+* Handhelds: the internal resolution has **Steam Deck** (800 lines) and **Legion Go S** (1200 lines, 1920x1200
+  screen) presets that match their screen height exactly. On first start on a 1280x800 or 1920x1200 screen the
+  matching one is picked and the game goes full screen (both can be changed in Video).
 * Optional 16:9 (experimental): Flycast's widescreen rendering, geometry outside 4:3 is drawn instead of clipped.
 * Per-pixel transparency sorting by default (water, smoke and explosion layers), with automatic fallback.
 * Online play through Flycast's GGPO rollback netcode (experimental; both players need the same build and romset).
@@ -94,7 +97,7 @@ OpenGL presentation (FXAA), audio, keyboard/gamepad, settings file (`dblue.ini`)
 same menus. The Atomiswave board emulation is still Flycast's, loaded as a library (`dblue_core`), and is being
 replaced piece by piece (the SH-4 interrupt controller, timers, DMA controller and the Atomiswave area-0 bus are
 already the project's own, `core/vnba/board`). It uses the same `libdblue_game.so` / `dblue_game.dll` built by the
-builder. Not available yet in it: online play, button remapping, DirectX/Vulkan, a second player.
+builder. A second gamepad is player 2. Not available yet in it: online play, button remapping, DirectX/Vulkan.
 Keys: arrows, Z X C V (buttons 1-4), Enter (start), 5 (coin), Esc/Tab (menu), F11 (fullscreen).
 Gamepad: A B X Y = buttons 1-4, Back = coin, Guide or Back+Start = menu.
 

@@ -32,4 +32,5 @@ GPL v2 license (based on Flycast). Source code:
 https://github.com/PocketLucho/Dolphin-Blue---Recomp
 
 PHASE 2 PREVIEW (experimental): DolphinBlue-Native.exe is the project's own program, with the
-same menus. It uses the same dblue_game.dll. No online play, button remapping or second player yet.
+same menus. It uses the same dblue_game.dll. A second gamepad is player 2. No online play or
+button remapping yet.

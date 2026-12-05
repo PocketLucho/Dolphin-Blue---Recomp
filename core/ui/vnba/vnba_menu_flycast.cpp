@@ -48,12 +48,14 @@ void setRenderer(int api, bool pp)
 			: api == 1 ? (pp ? RenderType::Vulkan_OIT : RenderType::Vulkan)
 			: (pp ? RenderType::DirectX11_OIT : RenderType::DirectX11);
 }
-const float kScales[] = { 1.f, 1.5f, 2.f, 3.f, 4.f, 5.f, 6.f, 8.f };
+// internal resolution (lines); 800 and 1200 match the Steam Deck and Legion Go S screens exactly
+const int kLines[] = { 480, 720, 800, 960, 1200, 1440, 1920, 2400, 2880, 3840 };
+const char *linesDevice(int lines) { return lines == 800 ? "Steam Deck" : lines == 1200 ? "Legion Go S" : nullptr; }
 int scaleIndex()
 {
 	int best = 0;
-	for (int i = 0; i < (int)std::size(kScales); i++)
-		if (std::fabs(kScales[i] * 480 - config::RenderResolution) < std::fabs(kScales[best] * 480 - config::RenderResolution)) best = i;
+	for (int i = 0; i < (int)std::size(kLines); i++)
+		if (std::abs(kLines[i] - config::RenderResolution) < std::abs(kLines[best] - config::RenderResolution)) best = i;
 	return best;
 }
 bool wideSetting() { return config::loadBool(GAME_CONFIG_SECTION, "Widescreen", false); }
@@ -113,8 +115,11 @@ public:
 			snprintf(v, sizeof(v), "%d  ·  %s", s + 1, d ? i18n::formatShortDateTime(d).c_str() : T("vacía", "empty").c_str());
 			break; }
 		case VR_RES: {
-			float k = kScales[scaleIndex()];
-			snprintf(v, sizeof(v), "%gx  ·  %dx%d", k, (int)((wideSetting() ? 854 : 640) * k), (int)(480 * k));
+			const int h = kLines[scaleIndex()], w = wideSetting() ? h * 16 / 9 : h * 4 / 3;
+			if (const char *dev = linesDevice(h))
+				snprintf(v, sizeof(v), "%s  ·  %dx%d", dev, w, h);
+			else
+				snprintf(v, sizeof(v), "%gx  ·  %dx%d", h / 480.0, w, h);
 			break; }
 		case VR_API: snprintf(v, sizeof(v), "%s", apiName(apiOf(config::RendererType))); break;
 		case VR_LATENCY: snprintf(v, sizeof(v), "%d ms", (int)config::AudioBufferSize * 1000 / 44100); break;
@@ -154,9 +159,9 @@ public:
 		switch (row) {
 		case VR_SLOT: config::SavestateSlot = (config::SavestateSlot + fwd + 10) % 10; break;
 		case VR_RES: {
-			int i = std::clamp(scaleIndex() + fwd, 0, (int)std::size(kScales) - 1);
+			int i = std::clamp(scaleIndex() + fwd, 0, (int)std::size(kLines) - 1);
 			if (!d && i == scaleIndex()) i = 0;
-			config::RenderResolution = (int)(kScales[i] * 480);
+			config::RenderResolution = kLines[i];
 			break; }
 		case VR_WIDE:
 			config::saveBool(GAME_CONFIG_SECTION, "Widescreen", onOff(wideSetting()));

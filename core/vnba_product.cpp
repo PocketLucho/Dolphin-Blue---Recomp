@@ -2,6 +2,9 @@
 // - starts the game directly (no emulator menu) from roms/dolphin.zip next to the executable
 // - explains clearly which user files are missing
 // - window title / branding
+#ifdef USE_SDL
+#include <SDL.h>
+#endif
 #include "vnba_product.h"
 #include "types.h"
 #include "stdclass.h"
@@ -75,10 +78,36 @@ static void defaultToPerPixelSorting()
 	NOTICE_LOG(BOOT, "Per-pixel transparent sorting enabled by default");
 }
 
+// Handhelds: the first time, use the internal resolution that matches the screen height exactly
+// (Steam Deck 1280x800, Legion Go S 1920x1200), in full screen. The user can change both in Video.
+static void defaultResolutionForHandheld()
+{
+#ifdef USE_SDL
+	if (config::loadBool(GAME_CONFIG_SECTION, "ResolutionSet", false))
+		return;
+	if (SDL_WasInit(SDL_INIT_VIDEO) == 0 && SDL_InitSubSystem(SDL_INIT_VIDEO) != 0)
+		return;
+	SDL_DisplayMode mode;
+	if (SDL_GetDesktopDisplayMode(0, &mode) != 0)
+		return;
+	const int h = std::min(mode.w, mode.h);	// the Steam Deck panel reports itself in portrait
+	const int w = std::max(mode.w, mode.h);
+	if ((w == 1280 && h == 800) || (w == 1920 && h == 1200))
+	{
+		config::RenderResolution = h;
+		config::saveBool("window", "fullscreen", true);
+		NOTICE_LOG(BOOT, "Handheld screen %dx%d: internal resolution %d lines", w, h, h);
+	}
+	config::saveBool(GAME_CONFIG_SECTION, "ResolutionSet", true);
+	config::Settings::instance().save();
+#endif
+}
+
 // Returns false if the game cannot start (the caller should exit).
 bool vnba_product_init()
 {
 	defaultToPerPixelSorting();
+	defaultResolutionForHandheld();
 	if (settings.content.path.empty())
 	{
 		const std::vector<std::string> candidates = {

@@ -906,15 +906,26 @@ bool sdl_recreate_window(u32 flags)
 	flags |= SDL_WINDOW_FULLSCREEN;
 #endif
 
-	window = SDL_CreateWindow(VNBA_WINDOW_TITLE, windowPos.x, windowPos.y,
-			windowPos.w * hdpiScaling, windowPos.h * hdpiScaling, flags);
+	int createX = windowPos.x, createY = windowPos.y;
+	int createW = windowPos.w * hdpiScaling, createH = windowPos.h * hdpiScaling;
+	SDL_Rect displayBounds;
+	if (window_fullscreen && SDL_GetDisplayBounds(0, &displayBounds) == 0)
+	{
+		// full screen from the start: create the window over the whole screen, so it also covers it
+		// without a window manager (SteamOS Game Mode / gamescope, kiosk sessions)
+		createX = displayBounds.x;
+		createY = displayBounds.y;
+		createW = displayBounds.w;
+		createH = displayBounds.h;
+	}
+	window = SDL_CreateWindow(VNBA_WINDOW_TITLE, createX, createY, createW, createH, flags);
 	if (window == nullptr)
 	{
 		ERROR_LOG(COMMON, "Window creation failed: %s", SDL_GetError());
 		return false;
 	}
-	settings.display.width = windowPos.w * hdpiScaling;
-	settings.display.height = windowPos.h * hdpiScaling;
+	settings.display.width = createW;
+	settings.display.height = createH;
 
 #ifdef __linux__
 	if (flags & SDL_WINDOW_RESIZABLE)
@@ -924,7 +935,7 @@ bool sdl_recreate_window(u32 flags)
 		// to correctly (re)position the window if needed.
 		// TODO a similar issue happens when switching back from fullscreen
 		SDL_ShowWindow(window);
-		SDL_SetWindowPosition(window, windowPos.x, windowPos.y);
+		SDL_SetWindowPosition(window, createX, createY);
 	}
 #endif
 

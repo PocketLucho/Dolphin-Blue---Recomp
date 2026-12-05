@@ -59,6 +59,9 @@ Al subir una etiqueta `v*`, `.github/workflows/release.yml` compila los dos paqu
   submarino): páginas Partida, Vídeo, Audio, Trucos y Sistema, manejo con teclado y mando, en español e inglés.
   Los ajustes completos de Flycast siguen en Sistema > Ajustes avanzados (asignar botones, juego online).
 * Antialiasing FXAA (DirectX 11 / OpenGL) además del supermuestreo (resolución interna).
+* Portátiles: la resolución interna tiene las opciones **Steam Deck** (800 líneas) y **Legion Go S** (1200 líneas,
+  pantalla de 1920x1200), que usan justo la altura de su pantalla. La primera vez que arranca en una pantalla de
+  1280x800 o 1920x1200 elige la que toca y se pone en pantalla completa (se puede cambiar en Vídeo).
 * 16:9 opcional (experimental): el panorámico de Flycast, que dibuja lo que queda fuera del 4:3 en vez de recortarlo.
 * Ordenación de transparencias por píxel por defecto (agua, humo, explosiones), con vuelta automática.
 * Juego online con el netcode de rollback GGPO de Flycast (experimental; los dos jugadores necesitan la misma
@@ -78,8 +81,8 @@ ventana, imagen OpenGL (FXAA), sonido, teclado/mando, archivo de ajustes (`dblue
 trucos y los mismos menús. La emulación de la placa Atomiswave sigue siendo la de Flycast, cargada como
 biblioteca (`dblue_core`), y se va sustituyendo por partes (el controlador de interrupciones, los
 temporizadores, el DMA del SH-4 y el bus "área 0" de Atomiswave ya son propios, `core/vnba/board`). Usa el mismo
-`libdblue_game.so` / `dblue_game.dll` que genera el constructor. Aún no tiene: juego online, reasignar botones,
-DirectX/Vulkan, segundo jugador.
+`libdblue_game.so` / `dblue_game.dll` que genera el constructor. Un segundo mando es el jugador 2. Aún no tiene:
+juego online, reasignar botones, DirectX/Vulkan.
 Teclas: flechas, Z X C V (botones 1-4), Intro (start), 5 (moneda), Esc/Tab (menú), F11 (pantalla completa).
 Mando: A B X Y = botones 1-4, Back = moneda, Guide o Back+Start = menú.
 

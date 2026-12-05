@@ -28,10 +28,14 @@ STEAMOS (Steam Deck / Legion Go S)
    Browse > choose DolphinBlue.sh (set the filter to "All Files"). Back in Game Mode it shows
    up in your library. The gamepad works directly; the settings menu opens with the Tab key or
    with the button assigned in the controls options.
+6. Resolution: on a Legion Go S (1920x1200) or a Steam Deck (1280x800) the game picks the
+   internal resolution that matches the screen by itself (Legion Go S = 1200 lines,
+   Steam Deck = 800) and starts full screen. Change it in Video > Internal resolution.
 
 This package contains nothing from the game. libdblue_game.so and data/dblue_boot.state are
 generated from your files: do not share them. GPL v2 license (based on Flycast).
 Source code: https://github.com/PocketLucho/Dolphin-Blue---Recomp
 
 PHASE 2 PREVIEW (experimental): ./DolphinBlue-Native is the project's own program, with the
-same menus. It uses the same libdblue_game.so. No online play, button remapping or second player yet.
+same menus. It uses the same libdblue_game.so. A second gamepad is player 2. No online play or
+button remapping yet.

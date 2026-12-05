@@ -30,11 +30,14 @@ STEAMOS (Steam Deck / Legion Go S)
    a "Todos los archivos"). Vuelve al Modo Juego y aparecerá en tu biblioteca.
    El mando funciona directamente; el menú de configuración se abre con la tecla Tab
    o con el botón asignado en las opciones de controles.
+6. Resolución: en una Legion Go S (1920x1200) o una Steam Deck (1280x800) el juego elige
+   solo la resolución interna que coincide con la pantalla (Legion Go S = 1200 líneas,
+   Steam Deck = 800) y arranca en pantalla completa. Se cambia en Vídeo > Resolución interna.
 
 Este paquete no contiene nada del juego. libdblue_game.so y data/dblue_boot.state se
 generan con tus archivos: no los compartas. Licencia GPL v2 (basado en Flycast).
 Código fuente: https://github.com/PocketLucho/Dolphin-Blue---Recomp
 
 PRUEBA DE LA FASE 2 (experimental): ./DolphinBlue-Native es el programa propio del proyecto, con
-los mismos menús. Usa el mismo libdblue_game.so. Aún sin juego online, reasignar botones ni
-segundo jugador.
+los mismos menús. Usa el mismo libdblue_game.so. Un segundo mando es el jugador 2. Aún sin
+juego online ni reasignar botones.

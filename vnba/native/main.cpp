@@ -75,8 +75,11 @@ struct Config
 	void set(const char *k, const std::string& v) { kv[k] = v; }
 } cfg;
 
-static const float kScales[] = { 1.f, 1.5f, 2.f, 3.f, 4.f, 5.f, 6.f, 8.f };
-static const char *kResOpt[] = { "640x480", "960x720", "1280x960", "1920x1440", "2560x1920", "3200x2400", "3840x2880", "5120x3840" };
+// internal resolution (lines); 800 and 1200 match the Steam Deck and Legion Go S screens exactly
+static const int kLines[] = { 480, 720, 800, 960, 1200, 1440, 1920, 2400, 2880, 3840 };
+static const int kResCount = (int)std::size(kLines), kResDefault = 3;
+static const char *linesDevice(int lines) { return lines == 800 ? "Steam Deck" : lines == 1200 ? "Legion Go S" : nullptr; }
+static std::string resOpt(int i) { const int h = kLines[std::clamp(i, 0, kResCount - 1)]; return std::to_string(h * 4 / 3) + "x" + std::to_string(h); }
 static const int kLatency[] = { 32, 48, 64, 96, 128 };	// ms of queued audio
 
 // ============================================================ core (libretro)
@@ -283,21 +286,35 @@ static void audioSample(int16_t l, int16_t r) { audioBuf.push_back(l); audioBuf.
 static size_t audioBatch(const int16_t *d, size_t frames) { audioBuf.insert(audioBuf.end(), d, d + frames * 2); return frames; }
 
 // ============================================================ input
-static SDL_GameController *pad;
-static uint16_t padBits;	// libretro joypad bitmask (keyboard | gamepad)
+static SDL_GameController *pad, *pad2;	// player 1, player 2 (second gamepad)
+static uint16_t padBits, padBits2;	// libretro joypad bitmasks (player 1: keyboard | gamepad)
 static uint16_t keyBits;
 static bool menuOpen;
 static void openPad()
 {
-	if (pad) return;
-	for (int i = 0; i < SDL_NumJoysticks(); i++)
-		if (SDL_IsGameController(i) && (pad = SDL_GameControllerOpen(i)) != nullptr) break;
+	if (pad2 && !pad) { pad = pad2; pad2 = nullptr; }	// the remaining gamepad becomes player 1
+	for (int i = 0; i < SDL_NumJoysticks() && (!pad || !pad2); i++) {
+		if (!SDL_IsGameController(i)) continue;
+		const SDL_JoystickID id = SDL_JoystickGetDeviceInstanceID(i);
+		auto isOpen = [&](SDL_GameController *c) { return c && SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(c)) == id; };
+		if (isOpen(pad) || isOpen(pad2)) continue;
+		SDL_GameController *c = SDL_GameControllerOpen(i);
+		if (!c) continue;
+		(pad ? pad2 : pad) = c;
+		SDL_GameControllerSetPlayerIndex(c, pad2 == c ? 1 : 0);
+	}
 }
-static uint16_t readPad()
+static void closeDetachedPads()
+{
+	for (SDL_GameController **c : { &pad, &pad2 })
+		if (*c && !SDL_GameControllerGetAttached(*c)) { SDL_GameControllerClose(*c); *c = nullptr; }
+	openPad();
+}
+static uint16_t readPad(SDL_GameController *pad = ::pad)
 {
 	if (!pad) return 0;
 	uint16_t b = 0;
-	auto btn = [](SDL_GameControllerButton x) { return SDL_GameControllerGetButton(pad, x) != 0; };
+	auto btn = [pad](SDL_GameControllerButton x) { return SDL_GameControllerGetButton(pad, x) != 0; };
 	auto bit = [&](int id, bool on) { if (on) b |= 1 << id; };
 	// face buttons in arcade order: A = button 1 (shoot), B = 2 (pass), X = 3, Y = 4
 	bit(RETRO_DEVICE_ID_JOYPAD_B, btn(SDL_CONTROLLER_BUTTON_A));
@@ -349,7 +366,7 @@ static std::string dataDir, saveDir;
 static std::map<std::string, std::string> coreOptions()
 {
 	std::map<std::string, std::string> o;
-	o["reicast_internal_resolution"] = kResOpt[std::clamp(cfg.geti("res", 2), 0, 7)];
+	o["reicast_internal_resolution"] = resOpt(cfg.geti("res", kResDefault));
 	o["reicast_widescreen_hack"] = cfg.getb("widescreen", false) ? "enabled" : "disabled";
 	o["reicast_alpha_sorting"] = cfg.getb("per_pixel", true) ? "per-pixel (accurate)" : "per-triangle (normal)";
 	o["reicast_oit_layers"] = "64";
@@ -400,9 +417,10 @@ static void videoCb(const void *data, unsigned w, unsigned h, size_t)
 static void inputPoll() {}
 static int16_t inputState(unsigned port, unsigned device, unsigned, unsigned id)
 {
-	if (port != 0 || device != RETRO_DEVICE_JOYPAD || menuOpen) return 0;
-	if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)padBits;
-	return (padBits >> id) & 1;
+	if (port > 1 || device != RETRO_DEVICE_JOYPAD || menuOpen) return 0;
+	const uint16_t bits = port == 0 ? padBits : padBits2;
+	if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)bits;
+	return (bits >> id) & 1;
 }
 
 // ============================================================ game control
@@ -513,8 +531,12 @@ public:
 			snprintf(v, sizeof(v), "%d  ·  %s", s + 1, t ? d : T("vacía", "empty").c_str());
 			break; }
 		case VR_RES: {
-			float k = kScales[std::clamp(cfg.geti("res", 2), 0, 7)];
-			snprintf(v, sizeof(v), "%gx  ·  %dx%d", k, (int)((cfg.getb("widescreen", false) ? 854 : 640) * k), (int)(480 * k));
+			const int h = kLines[std::clamp(cfg.geti("res", kResDefault), 0, kResCount - 1)];
+			const int w = cfg.getb("widescreen", false) ? h * 16 / 9 : h * 4 / 3;
+			if (const char *dev = linesDevice(h))
+				snprintf(v, sizeof(v), "%s  ·  %dx%d", dev, w, h);
+			else
+				snprintf(v, sizeof(v), "%gx  ·  %dx%d", h / 480.0, w, h);
 			break; }
 		case VR_LATENCY: snprintf(v, sizeof(v), "%d ms", kLatency[std::clamp(cfg.geti("latency", 2), 0, 4)]); break;
 		case VR_REGION: {
@@ -551,7 +573,7 @@ public:
 		switch (row) {
 		case VR_SLOT: cfg.set("slot", (cfg.geti("slot", 0) + fwd + 10) % 10); break;
 		case VR_RES: {
-			int i = cfg.geti("res", 2), n = std::clamp(i + fwd, 0, 7);
+			int i = cfg.geti("res", kResDefault), n = std::clamp(i + fwd, 0, kResCount - 1);
 			if (!d && n == i) n = 0;
 			cfg.set("res", n); optionsChanged = true;
 			break; }
@@ -611,6 +633,7 @@ public:
 		s.blocks = core.retro_vnba_block_count ? core.retro_vnba_block_count() : 0;
 		s.graphics = std::string("OpenGL") + (cfg.getb("per_pixel", true) ? T(" · por píxel", " · per pixel") : "");
 		if (pad) s.gamepad = SDL_GameControllerName(pad) ? SDL_GameControllerName(pad) : "Gamepad";
+		if (pad2) s.gamepad += std::string(" + ") + (SDL_GameControllerName(pad2) ? SDL_GameControllerName(pad2) : "Gamepad");
 		return s;
 	}
 	bool padConnected() override { return pad != nullptr; }
@@ -650,6 +673,17 @@ int main(int argc, char **argv)
 	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
 	exeDir = findExeDir(argv[0]);
 	cfg.load(path("dblue.ini"));
+	// handhelds, first start: internal resolution matching the screen height, full screen
+	if (cfg.kv.find("res") == cfg.kv.end()) {
+		SDL_DisplayMode mode;
+		if (SDL_GetDesktopDisplayMode(0, &mode) == 0) {
+			const int w = std::max(mode.w, mode.h), h = std::min(mode.w, mode.h);	// Steam Deck reports portrait
+			if ((w == 1280 && h == 800) || (w == 1920 && h == 1200)) {
+				for (int i = 0; i < kResCount; i++) if (kLines[i] == h) cfg.set("res", i);
+				cfg.set("fullscreen", 1);
+			}
+		}
+	}
 	dataDir = path("data");
 	saveDir = path("data/saves");
 	mkdir_p(dataDir.c_str()); mkdir_p(saveDir.c_str());
@@ -669,11 +703,16 @@ int main(int argc, char **argv)
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 	SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
 	const Uint32 wflags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | (generating ? SDL_WINDOW_HIDDEN : 0);
-	const int ww = cfg.geti("window_w", 1280), wh = cfg.geti("window_h", 720);
+	int wx = SDL_WINDOWPOS_CENTERED, wy = SDL_WINDOWPOS_CENTERED, ww = cfg.geti("window_w", 1280), wh = cfg.geti("window_h", 720);
+	SDL_Rect bounds;
+	if (cfg.getb("fullscreen", false) && !generating && SDL_GetDisplayBounds(0, &bounds) == 0) {
+		// full screen from the start: cover the screen also without a window manager (gamescope)
+		wx = bounds.x; wy = bounds.y; ww = bounds.w; wh = bounds.h;
+	}
 	for (int v : { 43, 33 }) {
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, v / 10);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, v % 10);
-		window = SDL_CreateWindow(VNBA_TITLE, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, ww, wh, wflags);
+		window = SDL_CreateWindow(VNBA_TITLE, wx, wy, ww, wh, wflags);
 		if (window && (glctx = SDL_GL_CreateContext(window)) != nullptr) break;
 		if (window) { SDL_DestroyWindow(window); window = nullptr; }
 		if (v == 43) cfg.set("per_pixel", 0);	// no OpenGL 4.3: per-triangle sorting
@@ -758,7 +797,7 @@ uniform vec4 col; in vec2 uv; out vec4 color; void main() { color = col; })");
 			case SDL_QUIT: quitRequested = true; break;
 			case SDL_CONTROLLERDEVICEADDED: openPad(); break;
 			case SDL_CONTROLLERDEVICEREMOVED:
-				if (pad && !SDL_GameControllerGetAttached(pad)) { SDL_GameControllerClose(pad); pad = nullptr; openPad(); }
+				closeDetachedPads();
 				break;
 			case SDL_KEYDOWN: case SDL_KEYUP: {
 				const SDL_Scancode sc = e.key.keysym.scancode;
@@ -827,6 +866,7 @@ uniform vec4 col; in vec2 uv; out vec4 color; void main() { color = col; })");
 			if (testKeys && testPos < strlen(testKeys) && --testWait <= 0) { testWait = 20; vnba_menu_key(screen, (VnbaKey)(testKeys[testPos++] - '0')); }
 		}
 		padBits = inMenu ? 0 : (uint16_t)(keyBits | pb);
+		padBits2 = inMenu ? 0 : readPad(pad2);
 
 		// run one frame of the game
 		const bool runFrame = running && !menuOpen && gameLoaded;

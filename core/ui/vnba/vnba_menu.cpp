@@ -305,7 +305,7 @@ const char *rowHelp(const Row& r)
 	case VR_LOAD: return T("Recupera la partida guardada en la ranura elegida.", "Restores the game saved in the selected slot.");
 	case VR_SLOT: return T("Hay 10 ranuras para estados guardados.", "There are 10 slots for saved states.");
 	case VR_QUIT: return T("Guarda los ajustes y cierra el programa.", "Saves the settings and closes the program.");
-	case VR_RES: return T("Multiplica los 640x480 de la placa. Más alto = más nítido y más trabajo para la GPU.", "Multiplies the board's 640x480. Higher = sharper and more GPU work.");
+	case VR_RES: return T("Multiplica los 640x480 de la placa. Steam Deck y Legion Go S usan justo la altura de su pantalla.", "Multiplies the board's 640x480. Steam Deck and Legion Go S use exactly their screen height.");
 	case VR_WIDE: return pause ? T("Dibuja también lo que queda fuera del 4:3 (experimental). Cambiarlo reinicia la partida.", "Also draws what lies outside 4:3 (experimental). Changing it resets the game.")
 	                          : T("Dibuja también lo que queda fuera del 4:3 (experimental).", "Also draws what lies outside 4:3 (experimental).");
 	case VR_FXAA: return T("Suaviza los bordes al mostrar la imagen. Con DirectX 11 y OpenGL.", "Smooths edges when the picture is shown. With DirectX 11 and OpenGL.");
