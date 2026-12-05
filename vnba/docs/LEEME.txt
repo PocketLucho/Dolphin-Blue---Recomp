@@ -31,7 +31,3 @@ PROBLEMAS
 
 Licencia GPL v2 (basado en Flycast). Código fuente:
 https://github.com/PocketLucho/Dolphin-Blue---Recomp
-
-PRUEBA DE LA FASE 2 (experimental): DolphinBlue-Native.exe es el programa propio del proyecto,
-con los mismos menús. Usa el mismo dblue_game.dll. Un segundo mando es el jugador 2. Aún sin
-juego online ni reasignar botones.

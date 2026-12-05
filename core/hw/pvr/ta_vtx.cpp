@@ -17,6 +17,9 @@
 float vnba_sprite_squeeze = 1.f;
 float vnba_sprite_keep_z = 0.f;
 bool vnba_sprite_fill_edges = true;
+// Widescreen rendering: full-width 2D sprites (backgrounds, fades, letterbox bands drawn over
+// the 4:3 picture) are stretched horizontally by this factor so they cover the wide screen too.
+float vnba_sprite_widen = 1.f;
 
 #define TACALL DYNACALL
 #ifdef NDEBUG
@@ -647,6 +650,8 @@ private:
 	static void EndPolyStrip()
 	{
 		CurrentPP->count = vd_rc.verts.size() - CurrentPP->first;
+		if (CurrentPP->count > 0 && (vnba_sprite_widen != 1.f || vnbaWideDebug()))
+			vnbaWidenStrip(&vd_rc.verts[CurrentPP->first], CurrentPP->count, false);
 
 		if (CurrentPP->count > 0)
 		{
@@ -1005,6 +1010,33 @@ private:
 
 	// Off-screen player indicators are sprites the game places at the very screen edge
 	// (always at depth 200); they already follow the widened view and must not move.
+	static bool vnbaWideDebug()
+	{
+		static int on = -1;
+		if (on < 0) on = getenv("VNBA_WIDE_DEBUG") != nullptr;
+		return on;
+	}
+	// Widescreen: a flat 2D primitive (all vertices at the same depth) spanning the whole 4:3 width
+	// is a background, fade or band drawn over the picture: stretch it to the wide screen.
+	static void vnbaWidenStrip(Vertex *v, u32 count, bool sprite)
+	{
+		float minx = v[0].x, maxx = v[0].x, minz = v[0].z, maxz = v[0].z, miny = v[0].y, maxy = v[0].y;
+		for (u32 i = 1; i < count; i++)
+		{
+			minx = std::min(minx, v[i].x); maxx = std::max(maxx, v[i].x);
+			miny = std::min(miny, v[i].y); maxy = std::max(maxy, v[i].y);
+			minz = std::min(minz, v[i].z); maxz = std::max(maxz, v[i].z);
+		}
+		const bool full = minx <= 1.f && maxx >= 639.f && minx >= -1.f && maxx <= 641.f;
+		const bool flat = maxz - minz <= std::fabs(maxz) * 1e-4f;
+		if (vnbaWideDebug() && maxx - minx >= 500.f)
+			printf("WIDE %s n=%u x %.1f..%.1f y %.1f..%.1f z %g..%g list %d%s\n", sprite ? "sprite" : "strip", count,
+					minx, maxx, miny, maxy, minz, maxz, (int)CurrentList, full && flat ? " -> widen" : "");
+		if (vnba_sprite_widen == 1.f || !full || !flat)
+			return;
+		for (u32 i = 0; i < count; i++)
+			v[i].x = 320.f + (v[i].x - 320.f) * vnba_sprite_widen;
+	}
 	static bool vnbaSpriteKeepsPosition(const Vertex *cv)
 	{
 		return vnba_sprite_keep_z != 0.f && std::fabs(cv[2].z - vnba_sprite_keep_z) < 0.01f;
@@ -1112,6 +1144,8 @@ private:
 
 		int vnbaEdges = 0;
 		Vertex vnbaQuad[4];
+		if (vnba_sprite_widen != 1.f || vnbaWideDebug())
+			vnbaWidenStrip(cv, 4, true);
 		if (vnba_sprite_squeeze != 1.f && !vnbaSpriteKeepsPosition(cv))
 		{
 			// VNBA anamorphic widescreen: the game renders a 16:9 view into 640x480 and the

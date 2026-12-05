@@ -251,7 +251,8 @@ int rows(int p, Row *r)
 		if (n == 0) r[n++] = { VR_NOCHEATS, K_INFO, 0 };
 		break;
 	case P_SYSTEM:
-		add(VR_REGION, K_CHOICE); add(VR_LANG, K_CHOICE); add(VR_SHOWL, K_TOGGLE); add(VR_ADVANCED, K_ACTION); break;
+		add(VR_REGION, K_CHOICE); add(VR_GAMELANG, K_CHOICE); add(VR_FREEPLAY, K_TOGGLE);
+		add(VR_LANG, K_CHOICE); add(VR_SHOWL, K_TOGGLE); add(VR_ADVANCED, K_ACTION); break;
 	}
 	if (n == 0) r[n++] = { VR_NOCHEATS, K_INFO, 0 };
 	return n;
@@ -288,8 +289,10 @@ std::string rowLabel(const Row& r)
 	case VR_LATENCY: return T("Latencia del audio", "Audio latency");
 	case VR_CHEAT: return host->cheatName(r.arg);
 	case VR_NOCHEATS: return T("No hay trucos para este juego", "No cheats for this game");
-	case VR_REGION: return T("País / región", "Country / region");
-	case VR_LANG: return "Idioma / Language";
+	case VR_REGION: return T("Región", "Region");
+	case VR_LANG: return "Idioma del menú / Menu language";
+	case VR_GAMELANG: return T("Idioma del juego", "Game language");
+	case VR_FREEPLAY: return T("Partida gratis (free play)", "Free play");
 	case VR_SHOWL: return T("Mostrar el lanzador al iniciar", "Show the launcher at start");
 	case VR_ADVANCED: return T("Ajustes avanzados (mandos, online...)", "Advanced settings (controls, online...)");
 	}
@@ -306,8 +309,8 @@ const char *rowHelp(const Row& r)
 	case VR_SLOT: return T("Hay 10 ranuras para estados guardados.", "There are 10 slots for saved states.");
 	case VR_QUIT: return T("Guarda los ajustes y cierra el programa.", "Saves the settings and closes the program.");
 	case VR_RES: return T("Multiplica los 640x480 de la placa. Steam Deck y Legion Go S usan justo la altura de su pantalla.", "Multiplies the board's 640x480. Steam Deck and Legion Go S use exactly their screen height.");
-	case VR_WIDE: return pause ? T("Dibuja también lo que queda fuera del 4:3 (experimental). Cambiarlo reinicia la partida.", "Also draws what lies outside 4:3 (experimental). Changing it resets the game.")
-	                          : T("Dibuja también lo que queda fuera del 4:3 (experimental).", "Also draws what lies outside 4:3 (experimental).");
+	case VR_WIDE: return pause ? T("Dibuja lo que queda fuera del 4:3 y estira los fondos 2D. Cambiarlo reinicia la partida.", "Draws what lies outside 4:3 and stretches the 2D backdrops. Changing it resets the game.")
+	                          : T("Dibuja lo que queda fuera del 4:3 y estira los fondos 2D a todo lo ancho.", "Draws what lies outside 4:3 and stretches the 2D backdrops to the full width.");
 	case VR_FXAA: return T("Suaviza los bordes al mostrar la imagen. Con DirectX 11 y OpenGL.", "Smooths edges when the picture is shown. With DirectX 11 and OpenGL.");
 	case VR_SORT: return T("Ordena las transparencias píxel a píxel como la placa real (agua, humo, explosiones).", "Sorts transparency per pixel like the real board (water, smoke, explosions).");
 	case VR_API: return T("Cambia el motor gráfico. Si uno da problemas en tu PC, prueba otro.", "Changes the graphics backend. If one misbehaves on your PC, try another.");
@@ -318,9 +321,13 @@ const char *rowHelp(const Row& r)
 	case VR_LATENCY: return T("Más bajo = sonido más inmediato; súbelo si se oyen cortes.", "Lower = more immediate sound; raise it if the sound crackles.");
 	case VR_CHEAT: return T("Se aplica al momento. Los trucos se desactivan al jugar online.", "Applies immediately. Cheats are disabled when playing online.");
 	case VR_NOCHEATS: return "";
-	case VR_REGION: return pause ? T("Textos y avisos del país. Cambiarlo reinicia la partida.", "The country's texts and notices. Changing it resets the game.")
-	                            : T("Textos y avisos del país que muestra el juego.", "The country's texts and notices shown by the game.");
+	case VR_REGION: return pause ? T("Zona de la placa (ajustes del juego). Cambiarlo reinicia la partida.", "The board's area (game settings). Changing it resets the game.")
+	                            : T("Zona de la placa (ajustes del juego).", "The board's area (game settings).");
 	case VR_LANG: return T("Idioma de los menús de este programa.", "Language of this program's menus.");
+	case VR_GAMELANG: return pause ? T("Textos del juego: japonés, inglés, español, portugués o italiano. Cambiarlo reinicia la partida.", "Game texts: Japanese, English, Spanish, Portuguese or Italian. Changing it resets the game.")
+	                              : T("Textos del juego: japonés, inglés, español, portugués o italiano.", "Game texts: Japanese, English, Spanish, Portuguese or Italian.");
+	case VR_FREEPLAY: return pause ? T("Jugar sin meter monedas. Cambiarlo reinicia la partida.", "Play without inserting coins. Changing it resets the game.")
+	                              : T("Jugar sin meter monedas.", "Play without inserting coins.");
 	case VR_SHOWL: return T("Si no, el juego arranca directamente (Tab o el botón de menú abren este menú).", "Otherwise the game starts directly (Tab or the menu button open this menu).");
 	case VR_ADVANCED: return T("Asignar botones, juego online (GGPO) y el resto de opciones de Flycast.", "Button mapping, online play (GGPO) and Flycast's other options.");
 	}

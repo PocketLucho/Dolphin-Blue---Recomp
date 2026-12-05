@@ -38,6 +38,9 @@ void writeAWBios(u32 addr, u32 data, u32 sz);
 u8 *getBiosData();
 
 bool loadFiles();
+// Arcade: loads the saved SRAM / flash files again, if they exist (after restoring a boot snapshot,
+// which carries the SRAM of the machine it was taken on)
+void reloadSavedFiles();
 void saveFiles();
 bool loadHle();
 

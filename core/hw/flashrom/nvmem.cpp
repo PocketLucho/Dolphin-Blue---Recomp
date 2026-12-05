@@ -317,6 +317,16 @@ bool loadFiles()
 	}
 }
 
+void reloadSavedFiles()
+{
+	if (settings.platform.isConsole() || settings.naomi.slave)
+		return;
+	if (sys_nvmem->Load(getArcadeFlashPath()))
+		INFO_LOG(FLASHROM, "SRAM/flash reloaded from %s", getArcadeFlashPath().c_str());
+	if (settings.platform.isAtomiswave())
+		sys_rom->Load(hostfs::getArcadeFlashPath() + ".nvmem2");
+}
+
 void saveFiles()
 {
 	if (settings.naomi.slave || settings.naomi.drivingSimSlave)
@@ -349,6 +359,8 @@ void writeFlash(u32 addr, u32 data, u32 sz)
 }
 u8 *getFlashData()
 {
+	if (sys_nvmem == nullptr)
+		return nullptr;
 	return sys_nvmem->data;
 }
 

@@ -14,6 +14,7 @@
 #include "input/gamepad_device.h"
 #include "hw/flashrom/nvmem.h"
 #include "hw/sh4/aot/aot_runtime.h"
+#include "hw/sh4/aot/aot_boot.h"
 #include "oslib/i18n.h"
 #include <cmath>
 #include <vector>
@@ -58,6 +59,14 @@ int scaleIndex()
 		if (std::abs(kLines[i] - config::RenderResolution) < std::abs(kLines[best] - config::RenderResolution)) best = i;
 	return best;
 }
+// The game's own settings (cartridge SRAM): the choice made here, else the game's current value
+int gameSetting(AotGameSetting s)
+{
+	int v = aot_game_setting_choice(s);
+	if (v < 0) v = aot_game_setting(s);
+	return std::max(v, 0);
+}
+void setGameSetting(AotGameSetting s, int v) { aot_set_game_setting_choice(s, v); }
 bool wideSetting() { return config::loadBool(GAME_CONFIG_SECTION, "Widescreen", false); }
 std::vector<size_t> cheatList()
 {
@@ -98,7 +107,7 @@ public:
 		return l.rfind("es", 0) != 0;
 	}
 	// Atomiswave: one BIOS, no region choice
-	bool hasRow(VnbaRow row) override { return row != VR_REGION && (row != VR_API || apis().size() > 1); }
+	bool hasRow(VnbaRow row) override { return row != VR_API || apis().size() > 1; }
 	int cheatCount() override { return (int)cheatList().size(); }
 	std::string cheatName(int i) override
 	{
@@ -124,8 +133,12 @@ public:
 		case VR_API: snprintf(v, sizeof(v), "%s", apiName(apiOf(config::RendererType))); break;
 		case VR_LATENCY: snprintf(v, sizeof(v), "%d ms", (int)config::AudioBufferSize * 1000 / 44100); break;
 		case VR_REGION: {
-			static const char *es[4] = { "Japón", "EE. UU.", "Exportación", "Corea" }, *e[4] = { "Japan", "USA", "Export", "Korea" };
-			snprintf(v, sizeof(v), "%s", (english() ? e : es)[std::clamp((int)config::Region, 0, 3)]);
+			static const char *es[4] = { "Japón", "Norteamérica", "Europa", "Otra" }, *e[4] = { "Japan", "North America", "Europe", "Other" };
+			snprintf(v, sizeof(v), "%s", (english() ? e : es)[std::min(gameSetting(AGS_AREA), 3)]);
+			break; }
+		case VR_GAMELANG: {
+			static const char *es[5] = { "Japonés", "Inglés", "Español", "Portugués", "Italiano" }, *e[5] = { "Japanese", "English", "Spanish", "Portuguese", "Italian" };
+			snprintf(v, sizeof(v), "%s", (english() ? e : es)[std::min(gameSetting(AGS_LANGUAGE), 4)]);
 			break; }
 		case VR_LANG: {
 			std::string l = config::UILanguage.get();
@@ -148,6 +161,7 @@ public:
 			std::vector<size_t> c = cheatList();
 			return arg < (int)c.size() && cheatManager.cheatEnabled(c[arg]); }
 		case VR_SHOWL: return vnba_menu_launcher_enabled();
+		case VR_FREEPLAY: return gameSetting(AGS_FREEPLAY) != 0;
 		default: return false;
 		}
 	}
@@ -194,7 +208,15 @@ public:
 			if (arg < (int)c.size()) cheatManager.enableCheat(c[arg], onOff(cheatManager.cheatEnabled(c[arg])));
 			break; }
 		case VR_REGION:
-			config::Region = (config::Region + fwd + 4) % 4;
+			setGameSetting(AGS_AREA, (gameSetting(AGS_AREA) + fwd + 4) % 4);
+			if (pause()) { save(); requestReset(); resume(); return ""; }
+			break;
+		case VR_GAMELANG:
+			setGameSetting(AGS_LANGUAGE, (gameSetting(AGS_LANGUAGE) + fwd + 5) % 5);
+			if (pause()) { save(); requestReset(); resume(); return ""; }
+			break;
+		case VR_FREEPLAY:
+			setGameSetting(AGS_FREEPLAY, onOff(gameSetting(AGS_FREEPLAY) != 0) ? 1 : 0);
 			if (pause()) { save(); requestReset(); resume(); return ""; }
 			break;
 		case VR_LANG: {

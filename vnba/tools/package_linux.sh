@@ -24,30 +24,11 @@ if [ -n "$BAD" ]; then echo "ERROR: non-portable dependencies: $BAD"; exit 1; fi
 GLIBC=$(objdump -T "$BUILD/DolphinBlue-Recompiled" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
 echo "  highest glibc symbol: $GLIBC"
 
-# ---- Phase 2 preview: the project's own program + the board emulation as a library ----
-CORE="$ROOT/build-linux-core"
-cmake -S "$ROOT" -B "$CORE" -G Ninja -DCMAKE_BUILD_TYPE=Release -DLIBRETRO=ON -DUSE_VULKAN=OFF \
-	-DUSE_BREAKPAD=OFF -DUSE_LUA=OFF -DUSE_OPENMP=OFF -DUSE_HOST_LIBZIP=OFF -DUSE_LIBAO=OFF \
-	-DCMAKE_SHARED_LINKER_FLAGS="-static-libstdc++ -static-libgcc"
-ninja -C "$CORE"
-NATIVE="$ROOT/build-linux-native"
-cmake -S "$ROOT/vnba/native" -B "$NATIVE" -G Ninja -DCMAKE_BUILD_TYPE=Release
-ninja -C "$NATIVE"
-for f in "$CORE/flycast_libretro.so" "$NATIVE/DolphinBlue-Native"; do
-	BAD=$(objdump -p "$f" | awk '/NEEDED/{print $2}' | grep -Ev "$ALLOWED" || true)
-	objdump -p "$f" | awk -v f="$(basename "$f")" '/NEEDED/{print "  " f " needs " $2}'
-	if [ -n "$BAD" ]; then echo "ERROR: $f non-portable dependencies: $BAD"; exit 1; fi
-done
-
 PKG="$OUT/DolphinBlue-Recomp"
 rm -rf "$PKG"
 mkdir -p "$PKG/builder" "$PKG/roms" "$PKG/data"
 cp "$BUILD/DolphinBlue-Recompiled" "$PKG/"
 strip "$PKG/DolphinBlue-Recompiled"
-cp "$CORE/flycast_libretro.so" "$PKG/dblue_core.so"
-cp "$NATIVE/DolphinBlue-Native" "$PKG/"
-strip "$PKG/dblue_core.so" "$PKG/DolphinBlue-Native"
-chmod +x "$PKG/DolphinBlue-Native"
 cp "$ROOT/vnba/builder/build_game.sh" "$ROOT/vnba/builder/DolphinBlue.sh" "$PKG/"
 chmod +x "$PKG/build_game.sh" "$PKG/DolphinBlue.sh" "$PKG/DolphinBlue-Recompiled"
 cp "$ROOT/vnba/builder/dblue_seeds.txt" "$PKG/builder/"

@@ -25,6 +25,7 @@
 #include "hw/sh4/modules/mmu.h"
 #include "hw/mem/addrspace.h"
 #include "cfg/option.h"
+#include "cfg/cfg.h"
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -121,6 +122,104 @@ bool vnba_native_widescreen()
 	return wsEnabled();
 }
 
+// ---- game settings in the cartridge SRAM ----
+// The game's system menu (sx library) keeps each setting group as two copies of a 32-byte record:
+// data, CRC-32 (zlib, over the whole record with the CRC field zeroed), name. Found by name, so the
+// record positions do not matter.
+// A fresh SRAM (first start, the boot snapshot is taken before the game formats it) has no records:
+// they are then created at the positions and with the defaults the game itself uses.
+struct SramRecord { const char *name; u32 dataSize; u32 offsets[2]; u8 defaults[12]; };
+// [1] area, [2] language, [3] advertise sound, [4] volume
+const SramRecord SYSTEM_SETTING{ "SXA_SYSTEM_SETTING", 8, { 0x220, 0x240 }, { 0, 0, 0, 0, 15, 0, 0, 0 } };
+// [0] game mode: 0 normal, 1 free play; then the coin chute settings
+const SramRecord CREDIT_CONF{ "SXA_CREDIT_CONF", 12, { 0x120, 0x140 }, { 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0 } };
+constexpr u32 RECORD_SIZE = 0x20;
+
+struct SettingField { const SramRecord *rec; u32 offset; int count; const char *key; };
+const SettingField SETTING_FIELDS[] = {
+	{ &SYSTEM_SETTING, 1, 4, "Area" },
+	{ &SYSTEM_SETTING, 2, 5, "GameLanguage" },
+	{ &CREDIT_CONF, 0, 2, "FreePlay" },
+};
+
+// Calls f(record) for every valid copy of the record in SRAM
+template<typename F>
+int forEachRecord(const SramRecord& r, F f)
+{
+	u8 *sram = nvmem::getFlashData();
+	if (sram == nullptr || settings.platform.flash_size < RECORD_SIZE)
+		return 0;
+	const u32 size = settings.platform.flash_size;
+	const size_t nameLen = strlen(r.name);
+	const u32 nameOff = r.dataSize + 4;
+	int found = 0;
+	for (u32 i = nameOff; i + RECORD_SIZE - nameOff <= size; i++)
+	{
+		if (memcmp(sram + i, r.name, nameLen) != 0)
+			continue;
+		u8 *rec = sram + i - nameOff;
+		u8 tmp[RECORD_SIZE];
+		memcpy(tmp, rec, RECORD_SIZE);
+		u32 stored;
+		memcpy(&stored, tmp + r.dataSize, 4);
+		memset(tmp + r.dataSize, 0, 4);
+		if ((u32)crc32(0, tmp, RECORD_SIZE) != stored)
+			continue;
+		found++;
+		f(rec);
+	}
+	return found;
+}
+
+static void sealRecord(u8 *rec, const SramRecord& r)
+{
+	memset(rec + r.dataSize, 0, 4);
+	const u32 crc = (u32)crc32(0, rec, RECORD_SIZE);
+	memcpy(rec + r.dataSize, &crc, 4);
+}
+
+static void createRecords(const SramRecord& r)
+{
+	u8 *sram = nvmem::getFlashData();
+	if (sram == nullptr || settings.platform.flash_size < 0x400)
+		return;
+	for (u32 off : r.offsets)
+		for (u32 i = 0; i < RECORD_SIZE; i++)
+			if (sram[off + i] != 0)
+				return;	// not a fresh SRAM: leave it to the game
+	for (u32 off : r.offsets)
+	{
+		u8 *rec = sram + off;
+		memcpy(rec, r.defaults, r.dataSize);
+		strncpy((char *)rec + r.dataSize + 4, r.name, RECORD_SIZE - r.dataSize - 4);
+		sealRecord(rec, r);
+	}
+}
+
+static void writeSetting(const SettingField& fld, int value)
+{
+	if (forEachRecord(*fld.rec, [](u8 *) {}) == 0)
+		createRecords(*fld.rec);
+	forEachRecord(*fld.rec, [&](u8 *rec) {
+		rec[fld.offset] = (u8)value;
+		sealRecord(rec, *fld.rec);
+	});
+}
+
+// Called before the game reads its SRAM (boot snapshot restored, or right after it was captured)
+static void applyGameSettings()
+{
+	for (int s = AGS_AREA; s <= AGS_FREEPLAY; s++)
+	{
+		const int v = aot_game_setting_choice((AotGameSetting)s);
+		if (v >= 0)
+		{
+			writeSetting(SETTING_FIELDS[s], v);
+			NOTICE_LOG(BOOT, "Game setting %s = %d (SRAM now %d)", SETTING_FIELDS[s].key, v, aot_game_setting((AotGameSetting)s));
+		}
+	}
+}
+
 // Per-block hooks of the executor (aot_hook_pc): none needed by this game
 void aot_run_hook(u32 pc, Sh4Context *ctx)
 {
@@ -130,11 +229,44 @@ static void applyGamePatches()
 {
 	extern float vnba_sprite_squeeze;
 	extern bool vnba_sprite_fill_edges;
+	extern float vnba_sprite_widen;
+	// widescreen: 16:9 shows 4/3 times the 4:3 width (super-widescreen: the screen's aspect)
+	vnba_sprite_widen = !wsEnabled() ? 1.f
+			: config::SuperWidescreen && settings.display.height > 0
+				? std::max(1.f, (float)settings.display.width / settings.display.height * 0.75f) : 4.f / 3.f;
 	vnba_sprite_squeeze = 1.f;
 	vnba_sprite_fill_edges = false;
 	config::ScreenStretching.override(100);
 	config::Widescreen.override(wsEnabled());
+	applyGameSettings();
 	NOTICE_LOG(BOOT, "%s: widescreen %s", GAME_SHORT_NAME, wsEnabled() ? "on" : "off");
+}
+
+int aot_game_setting(AotGameSetting s)
+{
+	int v = -1;
+	const SettingField& fld = SETTING_FIELDS[s];
+	forEachRecord(*fld.rec, [&](u8 *rec) { if (v < 0) v = rec[fld.offset]; });
+	return v;
+}
+
+int aot_game_setting_choice(AotGameSetting s)
+{
+#ifdef VNBA_PRODUCT
+	const SettingField& fld = SETTING_FIELDS[s];
+	const int v = config::loadInt(GAME_CONFIG_SECTION, fld.key, -1);
+	return v >= 0 && v < fld.count ? v : -1;
+#else
+	return -1;
+#endif
+}
+
+void aot_set_game_setting_choice(AotGameSetting s, int value)
+{
+#ifdef VNBA_PRODUCT
+	config::saveInt(GAME_CONFIG_SECTION, SETTING_FIELDS[s].key, value);
+#endif
+	writeSetting(SETTING_FIELDS[s], value);	// also into the SRAM now, saved with it
 }
 
 bool aot_boot_snapshot_available()
@@ -194,6 +326,9 @@ bool aot_boot_hook(u32 pc)
 		Deserializer deser(state.data(), state.size());
 		dc_deserialize(deser);
 		mmu_set_state();
+		// the snapshot carries the SRAM of the machine it was taken on: use the player's saved one
+		// (game settings such as language and free play, records, bookkeeping)
+		nvmem::reloadSavedFiles();
 		u8 *bios = nvmem::getBiosData();
 		u32 off = 0;
 		for (const Window& w : BIOS_WINDOWS)

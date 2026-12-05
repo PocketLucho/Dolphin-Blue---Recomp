@@ -35,7 +35,3 @@ STEAMOS (Steam Deck / Legion Go S)
 This package contains nothing from the game. libdblue_game.so and data/dblue_boot.state are
 generated from your files: do not share them. GPL v2 license (based on Flycast).
 Source code: https://github.com/PocketLucho/Dolphin-Blue---Recomp
-
-PHASE 2 PREVIEW (experimental): ./DolphinBlue-Native is the project's own program, with the
-same menus. It uses the same libdblue_game.so. A second gamepad is player 2. No online play or
-button remapping yet.

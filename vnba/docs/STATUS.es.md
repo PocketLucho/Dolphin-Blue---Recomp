@@ -19,7 +19,7 @@ Proyecto creado a partir de [Virtua NBA - Recomp](https://github.com/PocketLucho
   8 bytes de la cabecera de la BIOS después de arrancar.
 - **Trucos**: vidas infinitas del jugador 1 (0x0C2486C8) y del jugador 2 (0x0C2486CC), ambos comprobados en una partida a dos.
 - **Menú** propio (lanzador + pausa) con aspecto submarino y delfín, icono propio, textos en español e inglés.
-- **Bus "área 0" propio de Atomiswave** (fase 2) en lugar del despachador multi-sistema de Flycast.
+- **Bus "área 0" propio de Atomiswave** en lugar del despachador multi-sistema de Flycast.
 
 ## Lo que hubo que adaptar de Virtua NBA (NAOMI → Atomiswave)
 
@@ -44,7 +44,12 @@ Proyecto creado a partir de [Virtua NBA - Recomp](https://github.com/PocketLucho
   pantalla 1920x1200). La primera vez que arranca en una pantalla de 1280x800 o 1920x1200 elige la suya y se pone
   en pantalla completa, creando la ventana ya del tamaño de la pantalla (también sin gestor de ventanas).
   Comprobado en una pantalla virtual de 1920x1200: imagen 4:3 de 1600x1200 centrada.
-- **Programa nativo**: el segundo mando es el jugador 2.
+
+- **Idioma, región y free play** (2026-12-05): son ajustes del propio juego (menú de pruebas, librería sx de Sammy)
+  guardados en la SRAM con CRC-32. El menú los escribe en cada arranque. Comprobado: historia en español e inglés,
+  "FREE PLAY" en pantalla. Se corrigió además que la instantánea de arranque pisaba la SRAM guardada del jugador.
+- **Panorámico**: las capas 2D planas que cubren los 640 píxeles (bandas negras, velos de color) se estiran 4/3.
+- **Programa nativo retirado** del repositorio y de los paquetes: sigue en desarrollo en Virtua NBA.
 
 ## Pendiente
 

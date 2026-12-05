@@ -98,7 +98,7 @@ reads (0x000-0x0FF) are saved to `data/dblue_boot.state` (magic "DBOT"). The BIO
 part of the serialized machine state. Later starts restore it and never need the BIOS. A reset re-arms the
 restore. There is a single snapshot: the Atomiswave has one BIOS and no BIOS region.
 
-## Own board pieces (phase 2, core/vnba/board)
+## Own board pieces (core/vnba/board)
 
 With `VNBA_OWN_BOARD` (default ON) the SH-4 interrupt controller, timer unit and DMA controller, and the
 Atomiswave area-0 bus (`vnba_bus.cpp`: BIOS flash, SRAM, cartridge and system bus registers, PVR, the 0x00600000
@@ -115,10 +115,22 @@ run against itself under different load), so runs to compare must be made under 
 
 ## Game-specific data
 
-* **Cheats** (`core/cheats.cpp`, native program `vnba/native/main.cpp`): lives of player 1 at 0x0C2486C8 and of
+* **Cheats** (`core/cheats.cpp`): lives of player 1 at 0x0C2486C8 and of
   player 2 at 0x0C2486CC (32 bits, 0 = not playing, the HUD shows the value minus one). Both verified in a two-player run.
   Score of player 1 at 0x0C2486A0.
 * **Widescreen**: no native 16:9 mode; the option uses Flycast's widescreen rendering (`VNBA_WS_MODE=on|off`).
+  Flat 2D primitives (all vertices at one depth) spanning exactly the 640-pixel width, sprites or strips, are
+  stretched by 4/3 around the centre in the TA (`vnba_sprite_widen`, `core/hw/pvr/ta_vtx.cpp`): the attract and
+  story screens draw their letterbox bands and colour tints that way. `VNBA_WIDE_DEBUG=1` prints the wide primitives.
+* **Game settings in SRAM**: the game's system menu (Sammy's sx library) keeps each setting group as two copies of a
+  32-byte record: data, CRC-32 (zlib, over the record with the CRC field zeroed), name. `SXA_SYSTEM_SETTING`
+  (8 bytes): [1] area 0-3, [2] language 0-4 (Japanese, English, Spanish, Portuguese, Italian), [3] advertise sound,
+  [4] volume. `SXA_CREDIT_CONF` (12 bytes): [0] game mode, 1 = free play. The menu's choices are written into those
+  records at every boot (`aot_boot.cpp`); a fresh SRAM gets the records at 0x120/0x140 and 0x220/0x240 with the
+  game's defaults. The language is read once at start-up, so a change resets the game.
+* **SRAM and the boot snapshot**: the snapshot carries the SRAM of the machine it was taken on; after restoring it the
+  player's saved SRAM / flash files are loaded again (`nvmem::reloadSavedFiles`), so settings, records and
+  bookkeeping persist.
 
 ## Useful environment variables
 

@@ -57,7 +57,10 @@ Desktop Mode, then add `DolphinBlue.sh` to Steam as a non-Steam game. See `READM
 * Handhelds: the internal resolution has **Steam Deck** (800 lines) and **Legion Go S** (1200 lines, 1920x1200
   screen) presets that match their screen height exactly. On first start on a 1280x800 or 1920x1200 screen the
   matching one is picked and the game goes full screen (both can be changed in Video).
-* Optional 16:9 (experimental): Flycast's widescreen rendering, geometry outside 4:3 is drawn instead of clipped.
+* Optional 16:9 (experimental): Flycast's widescreen rendering, geometry outside 4:3 is drawn instead of clipped;
+  2D layers that cover the whole screen (bands, fades, colour tints) are stretched to the full width.
+* The game's own settings in System: region, game language (Japanese, English, Spanish, Portuguese, Italian) and
+  free play. They are stored in the cartridge SRAM, like the machine's test menu does.
 * Per-pixel transparency sorting by default (water, smoke and explosion layers), with automatic fallback.
 * Online play through Flycast's GGPO rollback netcode (experimental; both players need the same build and romset).
 
@@ -89,17 +92,6 @@ Other targets:
 
 Technical documentation: [vnba/docs/TECHNICAL.md](vnba/docs/TECHNICAL.md). Development log (Spanish):
 [vnba/docs/STATUS.es.md](vnba/docs/STATUS.es.md).
-
-## Phase 2 preview: DolphinBlue-Native
-
-The packages also include `DolphinBlue-Native` (`.exe` on Windows), the project's own program: window,
-OpenGL presentation (FXAA), audio, keyboard/gamepad, settings file (`dblue.ini`), save states, cheats and the
-same menus. The Atomiswave board emulation is still Flycast's, loaded as a library (`dblue_core`), and is being
-replaced piece by piece (the SH-4 interrupt controller, timers, DMA controller and the Atomiswave area-0 bus are
-already the project's own, `core/vnba/board`). It uses the same `libdblue_game.so` / `dblue_game.dll` built by the
-builder. A second gamepad is player 2. Not available yet in it: online play, button remapping, DirectX/Vulkan.
-Keys: arrows, Z X C V (buttons 1-4), Enter (start), 5 (coin), Esc/Tab (menu), F11 (fullscreen).
-Gamepad: A B X Y = buttons 1-4, Back = coin, Guide or Back+Start = menu.
 
 ## Legal
 
