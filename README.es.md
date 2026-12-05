@@ -32,7 +32,7 @@ El código recompilado se genera en tu PC a partir de tu ROM.
 3. Ejecuta **`CONSTRUIR_JUEGO.bat`** (una vez). Este programa:
    * descarga el compilador gratuito [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (180 MB, sólo la
      primera vez, comprobado con SHA-256),
-   * arranca el juego hasta su punto de entrada y decodifica todo su programa a C++ (~55.000 bloques, segundos),
+   * arranca el juego hasta su punto de entrada y decodifica todo su programa a C++ (~77.500 bloques, segundos),
    * lo compila en `dblue_game.dll` (de 3 a 15 minutos según la CPU),
    * borra los fuentes generados.
 4. Ejecuta **`DolphinBlue-Recompiled.exe`**. Tab o el menú abre las opciones.

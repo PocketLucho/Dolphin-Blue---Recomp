@@ -8,11 +8,13 @@ Proyecto creado a partir de [Virtua NBA - Recomp](https://github.com/PocketLucho
 ## Funciona
 
 - **El juego completo en el ejecutor AOT**: arranque, attract, selección, partida con disparos, saltos, bombas,
-  pérdida de vidas y fin de partida, con el código recompilado (~55.000 bloques).
+  pérdida de vidas y fin de partida, con el código recompilado (~77.500 bloques).
 - **Verificación**: traza por intervalos (registros, PC, ciclos, planificador, hash de RAM) de la build AOT contra el
   dynarec de Flycast durante 3.600 fotogramas (27,5 millones de intervalos): registros idénticos en todas las
   líneas. El hash de RAM difiere en 27 de 6.735 muestras y vuelve a coincidir: es la misma sensibilidad a la
   velocidad del host que ya tenía Virtua NBA (Flycast contra sí mismo con distinta carga hace lo mismo).
+  Con las semillas nuevas (77.536 bloques, bus propio de Atomiswave) se repitió: registros y RAM idénticos en las
+  6.686 muestras.
 - **Arranque sin BIOS**: instantánea en el punto de entrada (`data/dblue_boot.state`, ~1 MB). El juego sólo lee
   8 bytes de la cabecera de la BIOS después de arrancar.
 - **Trucos**: vidas infinitas del jugador 1 (0x0C2486C8) y del jugador 2 (0x0C2486CC), ambos comprobados en una partida a dos.
@@ -47,4 +49,4 @@ Proyecto creado a partir de [Virtua NBA - Recomp](https://github.com/PocketLucho
 ## Pendiente
 
 1. Probar en una Legion Go S real (el flujo de SteamOS sin compilador se comprueba en la CI con Arch Linux).
-2. Cobertura: más sesiones para ampliar `dblue_seeds.txt` en las fases más avanzadas.
+2. Cobertura: probar el final del juego (las sesiones de cobertura llegan a fases avanzadas, no al final).

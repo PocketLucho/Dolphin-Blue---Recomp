@@ -32,7 +32,7 @@ The recompiled code is generated on your PC from your own ROM (see below).
 3. Run **`BUILD_GAME.bat`** (once). It
    * downloads the free [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) compiler (180 MB, first time only,
      checked by SHA-256),
-   * runs the game up to its entry point and decodes its whole program into C++ (~55,000 blocks, a few seconds),
+   * runs the game up to its entry point and decodes its whole program into C++ (~77,500 blocks, a few seconds),
    * compiles it into `dblue_game.dll` (3–15 minutes depending on the CPU),
    * deletes the generated sources.
 4. Run **`DolphinBlue-Recompiled.exe`**. Tab / the Settings menu opens the options.

@@ -49,7 +49,7 @@ dolphin.zip ──► engine boots the game (BIOS once, then boot snapshot)
             follows branches / fall-through / call returns, SZ=0 and SZ=1 FPU variants
                  │  each block → Flycast SHIL IR → C++ (core/hw/sh4/dyna/aot_emit.cpp)
                  ▼
-          aot_split_dump(): 32 translation units + block table (~55,000 blocks)
+          aot_split_dump(): 32 translation units + block table (~77,500 blocks)
                  │  clang (llvm-mingw) / g++ / zig c++
                  ▼
           dblue_game.dll / libdblue_game.so  ◄── loaded by the engine (core/hw/sh4/aot/aot_module.cpp)
@@ -66,8 +66,10 @@ and `vnba/builder/build_game.sh` (Linux) drive it.
 
 `vnba/builder/dblue_seeds.txt` lists code entry points (addresses only) observed while running the attract mode
 and play sessions with the interpreter fallback (`VNBA_AOT_MISSES`), plus the entry point. The decoder follows
-everything reachable from them and from the code pointers in the program image. Coverage in a 1-minute play
-session: 25 blocks without precompiled code (the entry stub, which runs once with RM=1, and the low-RAM routines).
+everything reachable from them and from the code pointers in the program image. The seeds include three 24,000-frame
+two-player sessions that reach the later stages (random right-biased input, lives held with `VNBA_POKE`):
+77,536 blocks. Coverage in those sessions: 25 blocks without precompiled code (the entry stub, which runs once
+with RM=1, and the low-RAM routines), down from about 4,700 with the earlier seeds.
 
 ## Engine ↔ game module
 
