@@ -5,12 +5,10 @@ Made by **Pocket_lucho** with Claude. [Leer en español](README.es.md)
 
 The game's SH-4 machine code is translated ahead of time into C++ (one function per basic block)
 and compiled to native code. The rest of the Atomiswave hardware (PowerVR2 graphics, AICA sound,
-controls, encrypted cartridge) is provided by a fork of [Flycast](https://github.com/flyinghead/flycast).
-
-This project reuses the framework of [Virtua NBA - Recomp](https://github.com/PocketLucho/Virtua-NBA---Recompilation)
-(same author): recompiler, executor, BIOS-free boot, launcher and pause menu, builder and packaging. It is adapted
-to the Atomiswave, a NAOMI derivative with half the main memory (16 MB instead of 32 MB), a 128 KB flash BIOS and
-its own cartridge and input buses.
+controls, encrypted cartridge) comes from the common base shared with Virtua NBA, The House of the Dead 2 and
+Virtua Tennis: [DC-PC-Base-comun](https://github.com/PocketLucho/DC-PC-Base-comun) (the `base/` submodule), which
+now also emulates the Atomiswave: 16 MB of main memory, a 128 KB flash BIOS, the encrypted cartridge and the
+Maple controllers.
 
 If you want to support me: https://buymeacoffee.com/pocket_lucho
 
@@ -32,10 +30,10 @@ The recompiled code is generated on your PC from your own ROM (see below).
 3. Run **`BUILD_GAME.bat`** (once). It
    * downloads the free [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) compiler (180 MB, first time only,
      checked by SHA-256),
-   * runs the game up to its entry point and decodes its whole program into C++ (~77,500 blocks, a few seconds),
+   * runs the game up to its entry point and decodes its whole program into C++ (~76,000 blocks, a few seconds),
    * compiles it into `dblue_game.dll` (3–15 minutes depending on the CPU),
    * deletes the generated sources.
-4. Run **`DolphinBlue-Recompiled.exe`**. Tab / the Settings menu opens the options.
+4. Run **`DolphinBlue-Recompiled.exe`**. Esc (or Back+Start on a gamepad) opens the menu.
 
 ## Getting started (Linux x86_64 / SteamOS)
 
@@ -46,64 +44,36 @@ Desktop Mode, then add `DolphinBlue.sh` to Steam as a non-Steam game. See `READM
 
 ## Features
 
-* Native performance (recompiled code, no JIT), cycle-exact fallback for anything not precompiled. Checked against
-  Flycast: identical CPU registers on every timeslice of a 3,600-frame play session (27.5 million timeslices).
-* BIOS-free boot from a snapshot taken at the game's entry point (`0xAC010000`).
-* Built-in cheats: infinite lives for player 1 and player 2.
-* Own launcher and pause menu (same engine as Virtua NBA / Planet Harriers - Recomp, with an underwater look):
-  pages Game, Video, Audio, Cheats and System, keyboard and gamepad navigation, Spanish and English. Flycast's
-  full settings stay reachable from System > Advanced settings (button mapping, online play).
-* FXAA antialiasing (DirectX 11 / OpenGL) on top of supersampling (internal resolution).
-* Handhelds: the internal resolution has **Steam Deck** (800 lines) and **Legion Go S** (1200 lines, 1920x1200
-  screen) presets that match their screen height exactly. On first start on a 1280x800 or 1920x1200 screen the
-  matching one is picked and the game goes full screen (both can be changed in Video).
-* Optional 16:9 (experimental): Flycast's widescreen rendering, geometry outside 4:3 is drawn instead of clipped;
-  2D layers that cover the whole screen (bands, fades, colour tints) are stretched to the full width.
-* The game's own settings in System: region, game language (Japanese, English, Spanish, Portuguese, Italian) and
-  free play. They are stored in the cartridge SRAM, like the machine's test menu does.
-* Per-pixel transparency sorting by default (water, smoke and explosion layers), with automatic fallback.
-* Online play through Flycast's GGPO rollback netcode (experimental; both players need the same build and romset).
+* Native performance (recompiled code, no JIT), exact interpreter fallback for anything not precompiled.
+* Boots without the BIOS after the first start (boot snapshot `data/dblue_boot_us.state`).
+* OpenGL, Vulkan or **DirectX 11** (Windows). "Accurate transparency" off and **automatic quality** (lower
+  internal resolution when a PC is too slow) for weak GPUs, and the Intel depth fixes of the base.
+* Settings > Game: free play, the game's language (Japanese, English, Spanish, Portuguese, Italian) and region,
+  written into the game's own settings in its SRAM.
+* Cheats: infinite lives for player 1 and 2. Save states, screenshots, updater, online play (lockstep).
+* Original icon and launcher; Spanish and English menus.
 
 ## Releases
 
 Pushing a tag `v*` runs `.github/workflows/release.yml`, which builds both packages
-(`vnba/tools/package_windows.sh`, `vnba/tools/package_linux.sh`) and publishes them as a GitHub release.
+(`base/tools/package_windows.sh dblue`, `base/tools/package_linux.sh dblue`) and publishes them.
 
 ## Building from source
 
-```bash
+```
 git clone --recursive https://github.com/PocketLucho/Dolphin-Blue---Recomp
-cd Dolphin-Blue---Recomp
-# Windows package (engine + builder), cross-compiled from Linux:
-LLVM_MINGW=/path/to/llvm-mingw-20251104-ucrt-ubuntu-22.04-x86_64 vnba/tools/package_windows.sh
-# Linux package (see the script header for the apt dependencies):
-vnba/tools/package_linux.sh
+# Windows package (program + builder), cross-compiled from Linux:
+LLVM_MINGW=/path/to/llvm-mingw-20251104-ucrt-ubuntu-22.04-x86_64 base/tools/package_windows.sh dblue dist
+# Linux package:
+base/tools/package_linux.sh dblue dist
 ```
 
-The internal prefix `vnba` (folders, environment variables, symbols) comes from the Virtua NBA framework and was
-kept on purpose; everything specific to this game and board is in [`core/game_config.h`](core/game_config.h).
-
-Other targets:
-
-* Libretro core for testing: `cmake -B build-lr -DLIBRETRO=ON && ninja -C build-lr`. The headless test frontend
-  is `vnba/host/lr_headless.cpp`.
-* Developer build with the blocks linked in (no DLL): generate the sources (`VNBA_GENERATE=<dir>`, see
-  `vnba/builder/build_game.sh`) and configure with `-DVNBA_AOT_DIR=<dir>`.
-
-Technical documentation: [vnba/docs/TECHNICAL.md](vnba/docs/TECHNICAL.md). Development log (Spanish):
-[vnba/docs/STATUS.es.md](vnba/docs/STATUS.es.md).
+Everything specific to this game is in `dblue/` (`game.env`, the profile `game/game.cpp`, `seeds.txt`, icon,
+docs). Technical notes: [dblue/docs/TECHNICAL.md](dblue/docs/TECHNICAL.md); development log (Spanish):
+[dblue/docs/STATUS.es.md](dblue/docs/STATUS.es.md).
 
 ## Legal
 
-Menu fonts: Orbitron and Rajdhani, SIL Open Font License 1.1 (`core/ui/vnba/fonts`).
-
-* This project is licensed under the **GNU GPL v2** (inherited from Flycast, see `LICENSE`).
-  Flycast's original README is kept as [README.flycast.md](README.flycast.md).
-* It contains **no copyrighted material from Sammy or Sega**: no ROM, BIOS, graphics, sounds, music or
-  translated game code. Graphics, sound and music are always read at run time from the user's own ROM;
-  the recompiled code (`dblue_game.dll` / `libdblue_game.so`) and the boot snapshot are generated locally from
-  the user's files and **must not be redistributed**.
-* `vnba/builder/dblue_seeds.txt` only lists addresses of code entry points, used to guide the decoder.
-* "Dolphin Blue", "Sammy", "Atomiswave" and "SEGA" are trademarks of their owners; they are used only to describe
-  what this software is compatible with. This project is not affiliated with or endorsed by them.
-* This is not legal advice. Dumping your own cartridge is the only way to obtain the ROM legitimately.
+* This project is licensed under the **GNU GPL v2** (see `LICENSE`; the base derives from Flycast).
+* Dolphin Blue is © Sammy. This project is not affiliated with or endorsed by Sammy or Sega.
+* `dblue/seeds.txt` only lists addresses of code entry points, used to guide the decoder.

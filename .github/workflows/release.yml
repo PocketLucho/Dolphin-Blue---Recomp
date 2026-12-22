@@ -1,4 +1,4 @@
-# Builds the distributable packages (engine + builder, no game code) for Windows and Linux
+# Builds the distributable packages (program + builder, no game code) for Windows and Linux
 # and publishes them as a GitHub release when a tag v* is pushed.
 name: Release
 
@@ -28,7 +28,9 @@ jobs:
           curl -sL -o lm.tar.xz https://github.com/mstorsjo/llvm-mingw/releases/download/20251104/llvm-mingw-20251104-ucrt-ubuntu-22.04-x86_64.tar.xz
           tar -xf lm.tar.xz -C $HOME
       - name: Build package
-        run: LLVM_MINGW=$HOME/llvm-mingw-20251104-ucrt-ubuntu-22.04-x86_64 vnba/tools/package_windows.sh $PWD/dist
+        env:
+          VNBA_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+        run: LLVM_MINGW=$HOME/llvm-mingw-20251104-ucrt-ubuntu-22.04-x86_64 base/tools/package_windows.sh dblue $PWD/dist
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -46,7 +48,9 @@ jobs:
           sudo apt-get install -y build-essential cmake ninja-build libsdl2-dev \
             libudev-dev libpulse-dev libasound2-dev libgl-dev zlib1g-dev
       - name: Build package
-        run: vnba/tools/package_linux.sh $PWD/dist
+        env:
+          VNBA_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+        run: base/tools/package_linux.sh dblue $PWD/dist
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -66,15 +70,16 @@ jobs:
         run: |
           if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="${{ inputs.version }}"; fi
           cat > notes.md <<'NOTES'
-          Engine + builder for Windows x64 and Linux x86_64. **No game code, ROM or BIOS included.**
+          Program + builder for Windows x64 and Linux x86_64. **No game code, ROM or BIOS included.**
+          Already installed? Settings > System > Check for updates installs it from the program.
 
-          1. Copy `dolphin.zip` to `roms/` and `awbios.zip` to `data/`.
+          1. Copy `dolphin.zip` to `roms/` and `awbios.zip` to `data/` (first start only).
           2. Windows: run `BUILD_GAME.bat` (or `CONSTRUIR_JUEGO.bat`) once. Linux: run `./build_game.sh` once.
              It builds the game module from your own ROM.
           3. Run `DolphinBlue-Recompiled`.
 
-          Motor y constructor para Windows y Linux, sin código, ROM ni BIOS del juego. Instrucciones en LEEME.txt.
+          Programa y constructor para Windows y Linux, sin código, ROM ni BIOS del juego. Instrucciones en LEEME.txt.
           If you want to support me: https://buymeacoffee.com/pocket_lucho
           NOTES
           gh release create "$TAG" out/windows/DolphinBlue-Recomp-win64.zip out/linux/DolphinBlue-Recomp-linux-x64.tar.gz \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "DOLPHIN BLUE - RECOMP $TAG" --notes-file notes.md
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "VIRTUA TENNIS - RECOMP $TAG" --notes-file notes.md
