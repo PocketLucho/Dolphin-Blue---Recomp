@@ -5,9 +5,12 @@
 #include "types.h"
 #include "hw/flashrom/nvmem.h"
 #include "hw/maple/maple_devs.h"	// NAOMI_*_KEY
+#include "cfg/option.h"
 #include <zlib.h>
 #include <cstring>
 #include <iterator>
+
+extern float vnba_fullwidth_widen;
 
 namespace {
 
@@ -125,8 +128,17 @@ void writeSetting(const SramRecord& r, u32 offset, u8 value)
 }
 
 // after the boot (snapshot restored or taken) and every reset, before the game reads its SRAM
-void applyPatches(Widescreen)
+// Widescreen: the game's characters, enemies and HUD are 2D sprites placed on a 640-pixel screen (only
+// the backdrops are 3D), so there is no camera to widen. The picture keeps its proportions and the wide
+// frame shows what the game draws beyond the 4:3 edges; 2D layers drawn over the whole 640 pixels (black
+// bands, colour veils, story backdrops) are widened to the whole frame.
+void applyPatches(Widescreen mode)
 {
+	const bool wide = mode != Widescreen::Off;
+	config::Widescreen.override(wide);
+	config::ScreenStretching.override(100);
+	vnba_fullwidth_widen = wide ? 4.f / 3.f : 1.f;
+
 	writeSetting(kCredit, 0, (u8)option(OPT_FREEPLAY));
 	writeSetting(kSystem, 2, (u8)option(OPT_LANGUAGE));
 	writeSetting(kSystem, 1, (u8)option(OPT_AREA));
@@ -145,7 +157,7 @@ const Profile kProfile = {
 	kButtons, (int)std::size(kButtons), 0,
 	NAOMI_GAME_REPO, NAOMI_GAME_PKG "-win64.zip", NAOMI_GAME_PKG "-linux-x64.tar.gz",
 	"CONSTRUIR_JUEGO.bat", "build_game.sh",
-	kCheats, (int)std::size(kCheats), false, applyPatches, nullptr, nullptr, nullptr,
+	kCheats, (int)std::size(kCheats), true, applyPatches, nullptr, nullptr, nullptr,
 	kOptions, (int)std::size(kOptions),
 	nullptr, 0, nullptr,
 	Board::Atomiswave, 0x40,

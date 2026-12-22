@@ -54,6 +54,8 @@ Al subir una etiqueta `v*`, `.github/workflows/release.yml` compila los dos paqu
   para Intel de la base.
 * Ajustes > Juego: juego libre, idioma del juego (japonés, inglés, español, portugués, italiano) y región, escritos
   en los ajustes del propio juego en su SRAM.
+* Panorámico 16:9: los fondos 3D llenan la pantalla ancha; las imágenes a pantalla completa quedan en 4:3
+  con bandas negras.
 * Trucos: vidas infinitas de los jugadores 1 y 2. Estados guardados, capturas, actualizador, juego en red.
 * Icono y lanzador propios; menús en español e inglés.
 

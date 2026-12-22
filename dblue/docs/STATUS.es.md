@@ -67,4 +67,10 @@ Proyecto creado a partir de [Virtua NBA - Recomp](https://github.com/PocketLucho
   FREE PLAY, segundo arranque sin BIOS y partida con el mando virtual (disparos, puntos).
 - Trae de la base: DirectX 11, transparencias rápidas, ajuste automático de calidad, arreglos para Intel,
   actualizador, juego en red y estados.
-- Pendiente: el panorámico (aquí desactivado; el de la versión anterior estiraba las capas 2D) y probar en Windows.
+- Panorámico 16:9 (Ajustes > Vídeo, activado por defecto): el juego no se toca; la imagen conserva sus
+  proporciones y se ve lo que el juego dibuja más allá de los bordes 4:3 (el fondo 3D llena el 16:9). Las capas
+  2D de color liso que cubren los 640 píxeles (bandas, velos) se ensanchan; las imágenes a pantalla completa
+  (título, escenas de la historia) quedan en 4:3 con bandas negras (`vnba_fullwidth_widen` en la base).
+  Probado en Linux en los dos modos. Los personajes y enemigos son sprites del juego en 640 píxeles: aparecen
+  en el borde de la zona 4:3.
+- Pendiente: probar en Windows.

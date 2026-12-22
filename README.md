@@ -50,6 +50,7 @@ Desktop Mode, then add `DolphinBlue.sh` to Steam as a non-Steam game. See `READM
   internal resolution when a PC is too slow) for weak GPUs, and the Intel depth fixes of the base.
 * Settings > Game: free play, the game's language (Japanese, English, Spanish, Portuguese, Italian) and region,
   written into the game's own settings in its SRAM.
+* Widescreen 16:9: the 3D backdrops fill the wide screen; full-screen pictures stay 4:3 with black bars.
 * Cheats: infinite lives for player 1 and 2. Save states, screenshots, updater, online play (lockstep).
 * Original icon and launcher; Spanish and English menus.
 
